@@ -87,6 +87,7 @@ input:focus { border-color: var(--haldi-deep); outline: none; box-shadow: 0 0 0 
   font-size: 13px; font-weight: 600; white-space: nowrap;
   background: var(--steel); color: var(--ink);
 }
+.chip:empty { display: none; }
 .chip.ok { background: var(--leaf-bg); color: var(--leaf); }
 .chip.no { background: #fde8e3; color: var(--chilli); }
 .chip.dark { background: var(--ink); color: #fff5dc; }
