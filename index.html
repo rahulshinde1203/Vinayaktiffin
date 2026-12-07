@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f2b632">
+  <title>Vinayak Tiffin Service</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Hind:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ================= CUSTOMER PAGE ================= -->
+  <div id="customer" class="view" hidden>
+    <header class="hero">
+      <div class="wrap hero-in">
+        <div>
+          <p class="eyebrow">Home-cooked lunch at your office</p>
+          <h1 class="brand">Vinayak Tiffin Service</h1>
+          <p class="when" id="c-when">Loading tomorrow’s menu…</p>
+          <span class="chip" id="c-status"></span>
+        </div>
+        <svg class="dabba" viewBox="0 0 96 120" aria-hidden="true">
+          <defs><linearGradient id="st" x1="0" x2="1"><stop offset="0" stop-color="#9aa0a6"/><stop offset=".45" stop-color="#f6f7f8"/><stop offset="1" stop-color="#868c92"/></linearGradient></defs>
+          <path d="M30 18 Q48 -2 66 18" fill="none" stroke="#4d5257" stroke-width="5" stroke-linecap="round"/>
+          <rect x="16" y="16" width="64" height="8" rx="4" fill="#4d5257"/>
+          <g id="tier"><rect x="14" y="24" width="68" height="28" rx="6" fill="url(#st)"/><rect x="14" y="48" width="68" height="4" fill="#00000022"/></g>
+          <use href="#tier" y="30"/><use href="#tier" y="60"/>
+          <rect x="10" y="22" width="6" height="92" rx="3" fill="#4d5257"/><rect x="80" y="22" width="6" height="92" rx="3" fill="#4d5257"/>
+          <ellipse cx="48" cy="116" rx="38" ry="4" fill="#00000026"/>
+        </svg>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <!-- step 1: mobile -->
+      <section class="card">
+        <h2>Your details</h2>
+        <label for="c-mobile">Mobile number</label>
+        <div class="mob">
+          <span>+91</span>
+          <input id="c-mobile" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel-national" placeholder="10-digit number">
+        </div>
+        <p class="hint" id="c-mobile-hint">We use it to find your order and order history.</p>
+        <label for="c-name">Name</label>
+        <input id="c-name" autocomplete="name" placeholder="Your name" maxlength="60">
+      </section>
+
+      <!-- existing order banner -->
+      <section class="card existing" id="c-existing" hidden>
+        <h2>You’ve already ordered for tomorrow</h2>
+        <div id="c-existing-body"></div>
+        <div class="row">
+          <button class="btn" type="button" id="c-modify">Modify order</button>
+          <button class="btn ghost danger" type="button" id="c-cancel">Cancel order</button>
+        </div>
+      </section>
+
+      <!-- menu -->
+      <section class="card" id="c-menu-card">
+        <div class="head-row">
+          <h2>Tomorrow’s menu</h2>
+          <span class="muted" id="c-menu-date"></span>
+        </div>
+        <div id="c-menu" class="menu"><p class="muted">Loading…</p></div>
+        <p class="cash"><b>Cash only</b> · pay when your tiffin is delivered.</p>
+      </section>
+
+      <!-- history -->
+      <section class="card" id="c-history-card" hidden>
+        <h2>My orders</h2>
+        <div id="c-history" class="history"></div>
+      </section>
+    </main>
+
+    <div class="bar" id="c-bar">
+      <div class="wrap bar-in">
+        <div class="tot"><b id="c-total">₹0</b><small id="c-count">Choose your tiffin</small></div>
+        <button class="btn big" type="button" id="c-submit" disabled>Place order</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= ADMIN DASHBOARD ================= -->
+  <div id="admin" class="view" hidden>
+    <!-- login -->
+    <section class="login" id="a-login">
+      <form class="card login-card" id="a-login-form">
+        <h1 class="brand small">Admin login</h1>
+        <p class="muted">Vinayak Tiffin Service</p>
+        <label for="a-pin">PIN</label>
+        <input id="a-pin" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password" required>
+        <button class="btn big full" type="submit">Log in</button>
+        <a class="link" href="#">← Back to order page</a>
+      </form>
+    </section>
+
+    <!-- dashboard -->
+    <div id="a-app" hidden>
+      <header class="a-top">
+        <div class="wrap a-top-in">
+          <div><b class="brand small" id="a-brand">Vinayak Tiffin</b><small class="muted-on-dark">Admin</small></div>
+          <button class="btn ghost-light" type="button" id="a-logout">Log out</button>
+        </div>
+        <nav class="tabs wrap" role="tablist">
+          <button role="tab" data-tab="orders" aria-selected="true">Orders</button>
+          <button role="tab" data-tab="menu">Menu</button>
+          <button role="tab" data-tab="cash">Cash</button>
+          <button role="tab" data-tab="settings">Settings</button>
+        </nav>
+      </header>
+
+      <main class="wrap">
+        <!-- orders -->
+        <section class="panel" id="t-orders">
+          <div class="tools">
+            <input type="date" id="o-date" aria-label="Order date">
+            <button class="btn ghost" type="button" id="o-refresh">Refresh</button>
+          </div>
+          <div class="stats" id="o-stats"></div>
+          <div class="card">
+            <h2>To cook</h2>
+            <div id="o-cook" class="cook"></div>
+          </div>
+          <div id="o-list" class="olist"></div>
+        </section>
+
+        <!-- menu -->
+        <section class="panel" id="t-menu" hidden>
+          <div class="tools">
+            <input type="date" id="m-date" aria-label="Menu date">
+            <button class="btn ghost" type="button" id="m-copy">Copy previous day</button>
+          </div>
+          <div class="card">
+            <h2>Menu items</h2>
+            <p class="muted">Each item is one thing customers can order, with its price.</p>
+            <div id="m-items"></div>
+            <button class="btn ghost full" type="button" id="m-add">+ Add item</button>
+          </div>
+          <button class="btn big full" type="button" id="m-save">Save menu</button>
+        </section>
+
+        <!-- cash -->
+        <section class="panel" id="t-cash" hidden>
+          <div class="tools">
+            <input type="month" id="k-month" aria-label="Month">
+          </div>
+          <div class="stats" id="k-stats"></div>
+          <div class="card">
+            <h2>Day by day</h2>
+            <div class="scroll"><table class="tbl" id="k-table"></table></div>
+          </div>
+        </section>
+
+        <!-- settings -->
+        <section class="panel" id="t-settings" hidden>
+          <form class="card" id="s-form">
+            <h2>Settings</h2>
+            <label for="s-name">Service name</label>
+            <input id="s-name" maxlength="60" required>
+            <label for="s-cutoff">Last time to order for next day</label>
+            <input id="s-cutoff" type="time" required>
+            <p class="hint">Customers can place, change or cancel tomorrow’s order until this time today.</p>
+            <label for="s-pin">New PIN (leave empty to keep)</label>
+            <input id="s-pin" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password">
+            <button class="btn big full" type="submit">Save settings</button>
+          </form>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- shared: confirm dialog + toast -->
+  <div class="modal" id="modal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <h2 id="modal-title"></h2>
+      <div id="modal-body"></div>
+      <div class="row">
+        <button class="btn ghost" type="button" id="modal-no">Close</button>
+        <button class="btn" type="button" id="modal-yes">OK</button>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
