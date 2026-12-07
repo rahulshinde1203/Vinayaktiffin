@@ -2,7 +2,7 @@
    Data lives in Google Sheets through a Google Apps Script web app. */
 
 /* ====== PASTE YOUR APPS SCRIPT WEB APP URL HERE ====== */
-const API_URL = "PASTE_YOUR_WEB_APP_URL_HERE";
+const API_URL = "https://script.google.com/macros/s/AKfycbzxxo_yBuzKAe0WlIwJ1TobLTAK_mq8-loAm95zWk5JoQ3AH4rzsS6jWk2Tx44Ipopf/exec";
 /* ===================================================== */
 
 (() => {
