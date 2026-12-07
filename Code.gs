@@ -12,6 +12,8 @@ const HEAD = {
 };
 const TEXT_COLS = { Menu: ['A:B'], Orders: ['A:D', 'J:K'], Settings: ['A:B'] };
 const ADMIN = ['login', 'getMenu', 'saveMenu', 'saveSettings', 'orders', 'setPaid', 'summary'];
+const WRITES = ['place', 'cancel', 'saveMenu', 'saveSettings', 'setPaid'];
+const CACHE = CacheService.getScriptCache();
 
 /* ---------- one-time setup ---------- */
 function setup() {
@@ -45,7 +47,7 @@ function doPost(e) {
     const fn = API[req.action];
     if (!fn) throw new Error('Unknown action');
     if (ADMIN.indexOf(req.action) > -1 && String(req.pin || '') !== settings().pin) throw new Error('Wrong PIN');
-    lock.waitLock(20000);
+    if (WRITES.indexOf(req.action) > -1) lock.waitLock(20000);
     out = { ok: true, data: fn(req) };
   } catch (err) {
     out = { ok: false, error: err.message };
@@ -127,11 +129,13 @@ const API = {
     })).filter(x => x.name);
     items.forEach(x => { if (!(x.price >= 0)) throw new Error('Price missing for ' + x.name); });
     const sh = sheet('Menu');
+    CACHE.remove('menu_' + date);
     rows('Menu').filter(m => str(m.date) === date).map(m => m._row).sort((a, b) => b - a).forEach(n => sh.deleteRow(n));
     if (items.length) {
       const start = sh.getLastRow() + 1;
       sh.getRange(start, 1, items.length, 5).setValues(items.map(x => [date, x.id, x.name, x.description, x.price]));
     }
+    CACHE.remove('menu_' + date);
     return menuFor(date);
   },
 
@@ -194,18 +198,22 @@ function str(v) {
   return String(v === null || v === undefined ? '' : v).trim();
 }
 function settings() {
+  const hit = CACHE.get('settings');
+  if (hit) return JSON.parse(hit);
   const o = {};
   try {
     rows('Settings').forEach(r => {
       o[str(r.key)] = r.value instanceof Date ? Utilities.formatDate(r.value, TZ, 'HH:mm') : str(r.value);
     });
   } catch (e) {}
+  if (o.pin) CACHE.put('settings', JSON.stringify(o), 600);
   return o;
 }
 function setSetting(k, v) {
   const s = sheet('Settings');
   const r = rows('Settings').find(x => str(x.key) === k);
   if (r) s.getRange(r._row, 2).setValue(v); else s.appendRow([k, v]);
+  CACHE.remove('settings');
 }
 function now() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm:ss'); }
 function windowInfo(s) {
@@ -216,8 +224,12 @@ function windowInfo(s) {
   return { today, date, open: time < (s.cutoff || '21:00') };
 }
 function menuFor(date) {
-  return rows('Menu').filter(r => str(r.date) === date)
+  const hit = CACHE.get('menu_' + date);
+  if (hit) return JSON.parse(hit);
+  const m = rows('Menu').filter(r => str(r.date) === date)
     .map(r => ({ id: str(r.itemId), name: str(r.name), description: str(r.description), price: Number(r.price) || 0 }));
+  CACHE.put('menu_' + date, JSON.stringify(m), 600);
+  return m;
 }
 function pub(o) {
   let items = [];

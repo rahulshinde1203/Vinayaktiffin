@@ -78,19 +78,32 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzxxo_yBuzKAe0WlIwJ1Tob
   /* =====================================================
      CUSTOMER
      ===================================================== */
-  const C = { cfg: null, qty: {}, current: null, editing: false, mobile: "", looked: "" };
+  const C = { cfg: null, qty: {}, current: null, editing: false, mobile: "", looked: "", history: [], cfgReady: null };
+  const readJSON = (k) => { try { return JSON.parse(store.get(k) || "null"); } catch (e) { return null; } };
 
   async function customerInit() {
     $("customer").hidden = false;
     $("c-mobile").value = store.get("vt-mobile");
     $("c-name").value = store.get("vt-name");
+    // 1) show the last saved menu instantly (if it is still for tomorrow)
+    const cached = readJSON("vt-cfg");
+    if (cached && cached.date === addDays(ymd(new Date()), 1)) { C.cfg = cached; showConfig(); }
+    // 2) fetch fresh menu; the mobile lookup starts at the same time
+    C.cfgReady = api("config");
+    checkMobile();
     try {
-      C.cfg = await api("config");
+      C.cfg = await C.cfgReady;
+      store.set("vt-cfg", JSON.stringify(C.cfg));
     } catch (e) {
+      if (C.cfg) return;
       $("c-when").textContent = "Couldn’t load the menu.";
       $("c-menu").innerHTML = `<div class="empty"><b>Menu not available</b>${esc(e.message)}</div>`;
       return;
     }
+    showConfig();
+  }
+
+  function showConfig() {
     document.title = C.cfg.name;
     document.querySelectorAll(".brand").forEach((b) => { if (b.closest("#customer")) b.textContent = C.cfg.name; });
     $("c-when").textContent = "Lunch for " + nice(C.cfg.date, true);
@@ -99,10 +112,11 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzxxo_yBuzKAe0WlIwJ1Tob
     if (C.cfg.open) { st.textContent = "Order by " + time12(C.cfg.cutoff) + " today"; st.className = "chip"; }
     else { st.textContent = "Orders for tomorrow closed at " + time12(C.cfg.cutoff); st.className = "chip no"; }
     renderMenu();
-    checkMobile();
+    if (C.current) renderExisting();
   }
 
   function renderMenu() {
+    if (!C.cfg) return;
     const menu = C.cfg.menu || [];
     if (!menu.length) {
       $("c-menu").innerHTML = '<div class="empty"><b>Menu coming soon</b>Tomorrow’s menu hasn’t been added yet. Please check back later.</div>';
@@ -176,25 +190,40 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzxxo_yBuzKAe0WlIwJ1Tob
     if (C.looked !== v) lookup();
   }
 
+  function applyLookup(r) {
+    if (r.name && !$("c-name").value.trim()) $("c-name").value = r.name;
+    C.current = r.current;
+    C.history = r.history || [];
+    C.editing = false;
+    $("c-mobile-hint").textContent = C.history.length ? "Welcome back! Your past orders are below." : "New here? Choose your tiffin below.";
+    if (C.cfg) { renderExisting(); renderMenu(); }
+    renderHistory(C.history);
+  }
+
   async function lookup() {
-    if (!C.cfg) return;
     const mobile = C.mobile;
-    $("c-mobile-hint").innerHTML = '<span class="spin"></span> Checking your orders…';
+    C.looked = mobile;
+    const cached = readJSON("vt-look");
+    if (cached && cached.mobile === mobile) applyLookup(cached.r);
+    else $("c-mobile-hint").innerHTML = '<span class="spin"></span> Checking your orders…';
     try {
       const r = await api("lookup", { mobile });
+      if (C.cfgReady) await C.cfgReady.catch(() => {});
       if (mobile !== C.mobile) return;
-      C.looked = mobile;
       store.set("vt-mobile", mobile);
-      if (r.name && !$("c-name").value.trim()) $("c-name").value = r.name;
-      C.current = r.current;
-      C.editing = false;
-      $("c-mobile-hint").textContent = r.history.length ? "Welcome back! Your past orders are below." : "New here? Choose your tiffin below.";
-      renderExisting();
-      renderHistory(r.history);
-      renderMenu();
+      store.set("vt-look", JSON.stringify({ mobile, r }));
+      applyLookup(r);
     } catch (e) {
-      $("c-mobile-hint").textContent = e.message;
+      if (mobile === C.mobile) { C.looked = ""; $("c-mobile-hint").textContent = e.message; }
     }
+  }
+
+  // update the screen from the server's reply, without asking again
+  function afterChange(o) {
+    C.qty = {};
+    C.history = [o, ...C.history.filter((h) => h.id !== o.id)];
+    applyLookup({ current: o.status === "cancelled" ? null : o, history: C.history, name: o.name });
+    store.set("vt-look", JSON.stringify({ mobile: C.mobile, r: { current: C.current, history: C.history, name: o.name } }));
   }
 
   function renderExisting() {
@@ -235,10 +264,9 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzxxo_yBuzKAe0WlIwJ1Tob
     const ok = await confirmBox("Cancel tomorrow’s order?", linesHtml(C.current.items, C.current.total), "Yes, cancel");
     if (!ok) return;
     try {
-      await busy($("c-cancel"), () => api("cancel", { mobile: C.mobile }));
+      const o = await busy($("c-cancel"), () => api("cancel", { mobile: C.mobile }));
       toast("Your order is cancelled.");
-      C.qty = {}; C.looked = "";
-      await lookup();
+      afterChange(o);
     } catch (e) { toast(e.message, true); }
   });
 
@@ -259,8 +287,7 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzxxo_yBuzKAe0WlIwJ1Tob
       const o = await busy($("c-submit"), () => api("place", { mobile: C.mobile, name, items: items.map((i) => ({ id: i.id, qty: i.qty })) }));
       store.set("vt-name", name);
       toast(C.editing ? "Order updated!" : "Order placed! Pay " + rupee(o.total) + " in cash on delivery.");
-      C.qty = {}; C.looked = "";
-      await lookup();
+      afterChange(o);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) { toast(e.message, true); }
   });
