@@ -11,7 +11,8 @@ git pull --ff-only
 
 ENV_FILE="$APP_DIR/server/.env"
 get() { grep "^$1=" "$ENV_FILE" | cut -d= -f2-; }
-MYSQL_PWD="$(get DB_PASSWORD)" mysql -h "$(get DB_HOST)" -u "$(get DB_USER)" "$(get DB_NAME)" < server/schema.sql
+if [ -n "$(get DB_SOCKET)" ]; then CONN=(-S "$(get DB_SOCKET)"); else CONN=(-h "$(get DB_HOST)"); fi
+MYSQL_PWD="$(get DB_PASSWORD)" mysql "${CONN[@]}" -u "$(get DB_USER)" "$(get DB_NAME)" < server/schema.sql
 
 NPM_BIN="$(dirname "$(command -v node)")/npm"; [ -x "$NPM_BIN" ] || NPM_BIN="$(command -v npm)"
 (cd server && "$NPM_BIN" install --omit=dev --no-audit --no-fund)

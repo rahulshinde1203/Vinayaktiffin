@@ -50,6 +50,8 @@ GRANT ALL PRIVILEGES ON \`$DB\`.* TO '$DBUSER'@'127.0.0.1';
 FLUSH PRIVILEGES;
 SQL
 mysql -u root "$DB" < "$APP_DIR/server/schema.sql"
+DB_SOCKET="$(mysql -u root -N -B -e 'SELECT @@socket' 2>/dev/null || true)"
+[ -S "$DB_SOCKET" ] || DB_SOCKET="/var/run/mysqld/mysqld.sock"
 unset MYSQL_PWD
 echo "Tables ready."
 
@@ -59,6 +61,7 @@ cat > "$ENV_FILE" <<ENV
 # Vinayak Tiffin Service settings (keep this file private)
 PORT=$PORT
 HOST=127.0.0.1
+DB_SOCKET=$DB_SOCKET
 DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_NAME=$DB
