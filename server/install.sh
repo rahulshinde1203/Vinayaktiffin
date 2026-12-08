@@ -32,7 +32,8 @@ say "Setting up MySQL database '$DB'"
 if [ -f "$ENV_FILE" ] && grep -q '^DB_PASSWORD=' "$ENV_FILE"; then
   DBPASS="$(grep '^DB_PASSWORD=' "$ENV_FILE" | cut -d= -f2-)"
 else
-  DBPASS="$(openssl rand -hex 16)"
+  # mixed case + digits + symbol, so it passes MySQL's password policy
+  DBPASS="Vt_$(openssl rand -hex 14)_K9x"
 fi
 if ! mysql -u root -e "SELECT 1" >/dev/null 2>&1; then
   read -rsp "MySQL root password: " MYSQL_PWD; echo; export MYSQL_PWD
