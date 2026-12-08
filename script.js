@@ -1,9 +1,5 @@
 /* Vinayak Tiffin Service — customer page + admin dashboard
-   Data lives in Google Sheets through a Google Apps Script web app. */
-
-/* ====== PASTE YOUR APPS SCRIPT WEB APP URL HERE ====== */
-const API_URL = "https://script.google.com/macros/s/AKfycbzxxo_yBuzKAe0WlIwJ1TobLTAK_mq8-loAm95zWk5JoQ3AH4rzsS6jWk2Tx44Ipopf/exec";
-/* ===================================================== */
+   Data comes from our own server (server/server.js) at /api. */
 
 (() => {
   "use strict";
@@ -26,10 +22,13 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzxxo_yBuzKAe0WlIwJ1Tob
   const itemsText = (items) => items.map((i) => esc(i.name) + " × " + i.qty).join(", ");
 
   async function api(action, data = {}) {
-    if (!/^https:\/\/script\.google\.com\//.test(API_URL)) throw new Error("Setup needed: paste the Apps Script URL into script.js.");
     let res;
     try {
-      res = await fetch(API_URL, { method: "POST", body: JSON.stringify({ action, ...data }) });
+      res = await fetch("/api", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, ...data })
+      });
     } catch (e) {
       throw new Error("No internet connection. Please try again.");
     }
